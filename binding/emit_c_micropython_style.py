@@ -1032,6 +1032,13 @@ static int _nesting = 0;
 // even with the counter balanced. So: report the exception here and return
 // a benign result (0 lowers safely to void/int/bool/enum/pointer returns);
 // LVGL's C state stays consistent and the next callback runs normally.
+//
+// A KeyboardInterrupt or SystemExit isn't the callback's to report: it is
+// Ctrl-C, or a program asking to end, aimed at whatever is running. Printing
+// it here swallowed it, so a Ctrl-C that landed in a flush callback never
+// reached the REPL. It is made pending again instead, and raised once LVGL
+// has returned to Python (another callback in the same pass passes it on the
+// same way).
 static mp_obj_t mp_lv_nesting_call(mp_obj_t func, size_t n_args, const mp_obj_t *args)
 {
     nlr_buf_t nlr;
@@ -1041,7 +1048,14 @@ static mp_obj_t mp_lv_nesting_call(mp_obj_t func, size_t n_args, const mp_obj_t 
         result = mp_call_function_n_kw(func, n_args, 0, args);
         nlr_pop();
     } else {
-        mp_obj_print_exception(&mp_plat_print, MP_OBJ_FROM_PTR(nlr.ret_val));
+        mp_obj_t exc = MP_OBJ_FROM_PTR(nlr.ret_val);
+        const mp_obj_type_t *type = mp_obj_get_type(exc);
+        if (mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(type), MP_OBJ_FROM_PTR(&mp_type_KeyboardInterrupt))
+            || mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(type), MP_OBJ_FROM_PTR(&mp_type_SystemExit))) {
+            mp_sched_exception(exc);
+        } else {
+            mp_obj_print_exception(&mp_plat_print, exc);
+        }
         result = MP_OBJ_NEW_SMALL_INT(0);
     }
     _nesting--;

@@ -184,15 +184,34 @@ void lv_mem_remove_pool(lv_mem_pool_t pool)
     return;
 }
 
+// The size of the last allocation that failed, or 0. LVGL is given NULL, as
+// its allocator contract says, and its own checks decide what happens next;
+// when one of them is a failed assert, lv_assert_micropython.c raises
+// MemoryError for this size rather than a bare RuntimeError.
+size_t lvmp_failed_alloc_size;
+
+static void *lvmp_note(void *p, size_t size)
+{
+    lvmp_failed_alloc_size = (p == NULL && size != 0) ? size : 0;
+    return p;
+}
+
+// gc_alloc(), gc_realloc() and gc_free() on every build, never m_malloc()
+// and m_realloc(): those raise MemoryError, and a raise from here unwinds
+// through LVGL's C frames in the middle of a render. On an RP2040 that left
+// the software draw unit marked busy with a task it would never finish, and
+// the next refresh waited for it forever with the scheduler, and so USB,
+// stopped. LVGL handles NULL itself: a layer buffer it can't allocate fails
+// that one draw task.
+
 void * lv_malloc_core(size_t size)
 {
 #if LVMP_POOL
     void *pooled = lvmp_pool_malloc(size);
     if (pooled != NULL) {
-        return pooled;
+        return lvmp_note(pooled, size);
     }
 #endif
-#if MICROPY_MALLOC_USES_ALLOCATED_SIZE
     // 0, not true: gc_alloc()'s second argument is alloc_flags, and 1 is
     // GC_ALLOC_FLAG_HAS_FINALISER. An LVGL struct is not an mp_obj_base_t, so
     // flagging it made gc_sweep_run_finalisers read its first word as a type
@@ -200,10 +219,7 @@ void * lv_malloc_core(size_t size)
     // -- SIGBUS in gc.collect() after an lv.deinit()/lv.init() cycle, once a
     // block freed in the first lifetime came back with a different first word
     // (PyDevices/lvgl-micropython#10).
-    return gc_alloc(size, 0);
-#else
-    return m_malloc(size);
-#endif
+    return lvmp_note(gc_alloc(size, 0), size);
 }
 
 void * lv_realloc_core(void * p, size_t new_size)
@@ -213,7 +229,7 @@ void * lv_realloc_core(void * p, size_t new_size)
     if (pool >= 0) {
         void *q = lvmp_heap_realloc(lvmp_heaps[pool], p, new_size);
         if (q != NULL || new_size == 0) {
-            return q;
+            return lvmp_note(q, 0);
         }
         // Did not fit in its pool: move it (another pool, or the GC heap).
         size_t old_size = lvmp_heap_size(lvmp_heaps[pool], p);
@@ -229,13 +245,9 @@ void * lv_realloc_core(void * p, size_t new_size)
     }
 #endif
 
-#if MICROPY_MALLOC_USES_ALLOCATED_SIZE
     // true here is gc_realloc()'s allow_move, which is what we want -- unlike
     // the flags argument to gc_alloc() above, it is not a finaliser bit.
-    return gc_realloc(p, new_size, true);
-#else
-    return m_realloc(p, new_size);
-#endif
+    return lvmp_note(gc_realloc(p, new_size, true), new_size);
 }
 
 void lv_free_core(void * p)
@@ -248,12 +260,7 @@ void lv_free_core(void * p)
     }
 #endif
 
-#if MICROPY_MALLOC_USES_ALLOCATED_SIZE
     gc_free(p);
-
-#else
-    m_free(p);
-#endif
 }
 
 void lv_mem_monitor_core(lv_mem_monitor_t * mon_p)
