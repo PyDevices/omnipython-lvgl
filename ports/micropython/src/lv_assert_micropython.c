@@ -24,8 +24,11 @@
  *    invalidation would assert again, and neither resets on a soft reset.
  *    A draw task the software renderer was in the middle of is marked failed
  *    and the renderer freed: otherwise it stays busy with a task it will
- *    never finish, and the next refresh waits for it forever. The screens are
- *    invalidated so the abandoned frame is drawn again.
+ *    never finish, and the next refresh waits for it forever. LVGL's list of
+ *    events in progress is emptied: each entry is an lv_event_t on the stack
+ *    of a frame being abandoned, and deleting an object or input device later
+ *    walks that list and writes into it. The screens are invalidated so the
+ *    abandoned frame is drawn again.
  *
  * A failed assert that follows an allocation LVGL couldn't get (LVGL checks
  * most of them with LV_ASSERT_MALLOC) raises MemoryError for that size
@@ -76,6 +79,7 @@ static void lv_micropython_end_pass(void) {
         return;
     }
     LV_GLOBAL_DEFAULT()->timer_state.already_running = false;
+    LV_GLOBAL_DEFAULT()->event_header = NULL;
     lv_micropython_end_draw();
     for (lv_display_t *disp = lv_display_get_next(NULL); disp != NULL; disp = lv_display_get_next(disp)) {
         disp->rendering_in_progress = 0;
