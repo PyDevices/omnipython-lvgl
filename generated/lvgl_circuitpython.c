@@ -875,6 +875,9 @@ static mp_obj_t mp_lv_nesting_call(mp_obj_t func, size_t n_args, const mp_obj_t 
         const mp_obj_type_t *type = mp_obj_get_type(exc);
         if (mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(type), MP_OBJ_FROM_PTR(&mp_type_KeyboardInterrupt))
             || mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(type), MP_OBJ_FROM_PTR(&mp_type_SystemExit))) {
+            // Its traceback would gather a frame from every callback it
+            // passes through on the way out; start it again where it lands.
+            mp_obj_exception_clear_traceback(exc);
             mp_sched_exception(exc);
         } else {
             mp_obj_print_exception(&mp_plat_print, exc);
