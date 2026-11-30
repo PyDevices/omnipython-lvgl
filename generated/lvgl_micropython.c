@@ -936,7 +936,7 @@ static void mp_lv_array_print(const mp_print_t *print,
     mp_lv_array_t *self = MP_OBJ_TO_PTR(self_in);
     size_t element_size = self->element_size;
     bool is_signed = self->is_signed;
-    mp_printf(print, "C Array (%sint%d[])", is_signed? "": "u", element_size*8);
+    mp_printf(print, "C Array (%sint%d[])", is_signed? "": "u", (int)(element_size*8));
 }
 
 static mp_obj_t lv_array_subscr(mp_obj_t self_in, mp_obj_t index, mp_obj_t value)
