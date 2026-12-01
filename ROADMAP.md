@@ -3,6 +3,11 @@
 Work here follows bug reports and requests, so if something is broken or
 missing for you, open an [issue](https://github.com/PyDevices/omnipython-lvgl/issues).
 
+## Installing
+
+- Wheels for macOS, so `pip install` works on a Mac as it does on Windows
+  and Linux.
+
 ## Drawing
 
 - On the ESP32-P4, LVGL's drawing uses the chip's Pixel Processing Accelerator
