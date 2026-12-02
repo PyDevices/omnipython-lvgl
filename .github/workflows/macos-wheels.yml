@@ -115,5 +115,6 @@ jobs:
           base=$("$venv" -c "import sys; print(sys._base_executable)")
           site=$("$venv" -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
           PYTHONPATH="$site" "$base" -X faulthandler atexit_deinit.py || echo "rc=$?"
-          PYTHONPATH="$site" lldb --batch -o run -k "thread backtrace all" -k quit -- "$base" atexit_deinit.py || true
-          for f in ~/Library/Logs/DiagnosticReports/*python*; do echo "== $f"; head -c 20000 "$f"; done || true
+          PYTHONPATH="$site" lldb --batch -O "settings set target.process.stop-on-exec false" -o run -k "thread backtrace all" -k "frame variable" -k "register read" -k quit -- "$base" atexit_deinit.py || true
+          ls -la ~/Library/Logs/DiagnosticReports || true
+          for f in ~/Library/Logs/DiagnosticReports/*ython*; do echo "== $f"; head -c 30000 "$f"; done || true
