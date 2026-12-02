@@ -112,4 +112,8 @@ jobs:
           cd "$RUNNER_TEMP"
           "$venv" -c "import sys; sys.path.insert(0, '$GITHUB_WORKSPACE/ports/cpython/tests'); import test_lvgl_init as t; open('atexit_deinit.py', 'w').write(t._ATEXIT_DEINIT_SCRIPT)"
           "$venv" "$GITHUB_WORKSPACE/tools/test_lvgl_smoke.py" && echo SMOKE-OK || echo SMOKE-FAILED
-          lldb --batch -o run -k "bt 60" -k "frame variable" -k quit -- "$venv" atexit_deinit.py || true
+          base=$("$venv" -c "import sys; print(sys._base_executable)")
+          site=$("$venv" -c "import sysconfig; print(sysconfig.get_paths()['purelib'])")
+          PYTHONPATH="$site" "$base" -X faulthandler atexit_deinit.py || echo "rc=$?"
+          PYTHONPATH="$site" lldb --batch -o run -k "thread backtrace all" -k quit -- "$base" atexit_deinit.py || true
+          for f in ~/Library/Logs/DiagnosticReports/*python*; do echo "== $f"; head -c 20000 "$f"; done || true
