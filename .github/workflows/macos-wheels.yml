@@ -104,3 +104,12 @@ jobs:
           "$venv" -c "import lvgl; print(lvgl.__file__)"
           "$venv" -m unittest discover -v -s "$GITHUB_WORKSPACE/ports/cpython/tests"
           "$venv" "$GITHUB_WORKSPACE/tools/test_lvgl_smoke.py"
+
+      - name: DEBUG native backtrace of the atexit crash
+        if: failure()
+        run: |
+          venv="$RUNNER_TEMP/venv/bin/python"
+          cd "$RUNNER_TEMP"
+          "$venv" -c "import sys; sys.path.insert(0, '$GITHUB_WORKSPACE/ports/cpython/tests'); import test_lvgl_init as t; open('atexit_deinit.py', 'w').write(t._ATEXIT_DEINIT_SCRIPT)"
+          "$venv" "$GITHUB_WORKSPACE/tools/test_lvgl_smoke.py" && echo SMOKE-OK || echo SMOKE-FAILED
+          lldb --batch -o run -k "bt 60" -k "frame variable" -k quit -- "$venv" atexit_deinit.py || true
