@@ -242,6 +242,8 @@ gh workflow run release.yml -f ref=<40-character SHA> -f version=9.6.1.dev0 -f m
 
 - CPython 3.11 to 3.15 and free-threaded 3.15t, Linux x86_64 manylinux wheels.
 - CPython 3.11 to 3.15 and free-threaded 3.15t, Windows AMD64 wheels.
+- CPython 3.11 to 3.14, macOS arm64 and x86_64 wheels, each installed into a
+  clean venv on a Mac of its architecture and tested by `macos-wheels.yml`.
 - CPython 3.13 and 3.14, Android arm64-v8a and x86_64 wheels.
 - Pyodide and WebAssembly wheels from the shared release workflow.
 

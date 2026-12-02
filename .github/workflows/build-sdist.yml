@@ -1,6 +1,6 @@
 name: Build sdist
 
-# The source distribution PyPI offers where no wheel fits: macOS, musl Linux,
+# The source distribution PyPI offers where no wheel fits: musl Linux,
 # 32-bit Windows, Linux on 32-bit ARM, a CPython the wheels don't cover.
 # MANIFEST.in carries everything setup.py compiles -- the generated binding,
 # lv_conf.h, the CPython runtime with the vendored jpegio decoder, and LVGL's

@@ -12,8 +12,8 @@ on:
         type: string
       dry-run:
         description: >-
-          Build the sdist and assemble what the PyPI upload would send, but
-          build no wheels and upload nothing
+          Build the sdist and the macOS wheels and assemble what the PyPI
+          upload would send, but build no other wheels and upload nothing
         default: false
         type: boolean
 
@@ -45,6 +45,15 @@ jobs:
     with:
       release-ref: ${{ inputs.release-ref || github.ref }}
 
+  macos:
+    # The coordinator builds the macOS wheels with the rest; this builds them
+    # again and installs each into a clean venv on a Mac of its architecture
+    # (macos-wheels.yml). The PyPI upload waits on it, and a dry run lists
+    # these wheels in dist/.
+    uses: ./.github/workflows/macos-wheels.yml
+    with:
+      release-ref: ${{ inputs.release-ref || github.ref }}
+
   attach-sdist:
     # The coordinator attaches the wheels to the GitHub Release; this adds
     # the sdist beside them.
@@ -73,13 +82,15 @@ jobs:
     # included; the pypi environment allows v* tags only.
     #
     # A dry run (workflow_dispatch with dry-run) runs this job without the
-    # environment, the wheels or the upload: it shows the sdist arriving in
-    # dist/ beside where the wheels would be, and stops before PyPI.
+    # environment, the coordinator's wheels or the upload: it shows the sdist
+    # and the macOS wheels arriving in dist/, and stops before PyPI.
     needs:
       - publish
       - sdist
+      - macos
     if: >-
       !cancelled() && needs.sdist.result == 'success'
+      && needs.macos.result == 'success'
       && (needs.publish.outputs.pypi-publish == 'true' || inputs.dry-run)
     runs-on: ubuntu-latest
     environment: ${{ !inputs.dry-run && 'pypi' || '' }}
@@ -96,6 +107,14 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: sdist-omnipython-lvgl
+          path: dist
+      # In a release the macOS wheels are already in the coordinator's set,
+      # the same files the GitHub Release carries.
+      - name: Download the macOS wheels
+        if: ${{ inputs.dry-run }}
+        uses: actions/download-artifact@v8
+        with:
+          name: macos-wheels-omnipython-lvgl
           path: dist
       - name: List what goes to PyPI
         run: ls -l dist

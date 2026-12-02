@@ -1,0 +1,106 @@
+name: macOS wheels
+
+# The macOS wheels, Apple silicon (arm64) and Intel (x86_64), built the way
+# the release builds them: cibuildwheel on an Apple silicon runner, with the
+# platform policy in pyproject.toml. Each wheel is then installed into a
+# clean virtual environment on a Mac of its own architecture, away from the
+# checkout, and the extension's tests and the smoke test run against it: that
+# draws widgets on a headless display and runs their event callbacks.
+#
+# The publish workflow calls it for every release, and its PyPI upload waits
+# on it; a dry run lists these wheels in dist/. A pull request that touches
+# the packaging runs it too.
+
+on:
+  workflow_call:
+    inputs:
+      release-ref:
+        description: The tag or ref to build
+        required: true
+        type: string
+  pull_request:
+    paths:
+      - setup.py
+      - pyproject.toml
+      - lvgl
+      - lv_conf.h
+      - generated/**
+      - ports/cpython/**
+      - .github/workflows/macos-wheels.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release-ref || github.ref }}
+          submodules: true
+
+      - name: Build the macOS wheels
+        uses: pypa/cibuildwheel@v4.3.5
+
+      - name: Check there is one wheel per CPython and architecture
+        run: |
+          ls -l wheelhouse
+          for arch in arm64 x86_64; do
+            for py in cp311 cp312 cp313 cp314; do
+              ls wheelhouse/omnipython_lvgl-*-"$py"-"$py"-macosx_*_"$arch".whl >/dev/null
+            done
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-wheels-omnipython-lvgl
+          path: wheelhouse/*.whl
+          if-no-files-found: error
+
+  test:
+    needs: build
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-latest
+            python: "3.11"
+          - runner: macos-latest
+            python: "3.13"
+          - runner: macos-15-intel
+            python: "3.13"
+    steps:
+      # The tests only: the wheel under test is the one built above.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.release-ref || github.ref }}
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: macos-wheels-omnipython-lvgl
+          path: wheels
+
+      - name: Install the wheel into a clean venv and test it
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          venv="$RUNNER_TEMP/venv/bin/python"
+          "$venv" -c "import platform, sys; print(sys.version, platform.machine())"
+          # pip picks the wheel for this interpreter and architecture, as it
+          # would from PyPI; there is nothing else to fall back on.
+          "$venv" -m pip install --disable-pip-version-check --no-index \
+            --only-binary=:all: --find-links wheels omnipython-lvgl
+          "$venv" -m pip show --files omnipython-lvgl | grep -E "^(Version|  lvgl)"
+          # From outside the checkout, so the tests import the installed wheel.
+          cd "$RUNNER_TEMP"
+          "$venv" -c "import lvgl; print(lvgl.__file__)"
+          "$venv" -m unittest discover -v -s "$GITHUB_WORKSPACE/ports/cpython/tests"
+          "$venv" "$GITHUB_WORKSPACE/tools/test_lvgl_smoke.py"

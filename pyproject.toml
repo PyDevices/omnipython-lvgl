@@ -19,13 +19,14 @@ package-dir = { "" = "python" }
 py-modules = ["fs_driver"]
 
 # Wheel CI: one wheel per CPython minor (cp311…cp315, plus free-threaded cp315t) × Linux + Windows,
-# and cp313–cp314 for Android and Pyodide; see the install page of the LVGL docs.
+# cp311–cp314 for macOS arm64 and x86_64, and cp313–cp314 for Android and Pyodide;
+# see the install page of the LVGL docs.
 # Local reproduction: CONTRIBUTING.md, "Check a wheel locally" (Linux needs Docker).
 # The extension's tests are in ports/cpython/tests.
 [tool.cibuildwheel]
 build = "cp311-* cp312-* cp313-* cp314-* cp315-* cp315t-*"
 # 3.15 and 3.15t on Linux and Windows only, for now.
-skip = "*musllinux* *-macosx_* *-win32 cp315*-android_* cp315*-pyodide_*"
+skip = "*musllinux* *-win32 cp315*-macosx_* cp315*-android_* cp315*-pyodide_*"
 # On free-threaded builds, importing lvgl must leave the GIL off. Regular
 # builds always have the GIL, so the check applies only where Py_GIL_DISABLED.
 test-command = "python -c \"import sys, sysconfig, lvgl as lv; lv.init(); lv.deinit(); assert not (sysconfig.get_config_var('Py_GIL_DISABLED') and sys._is_gil_enabled()), 'importing lvgl enabled the GIL'\""
@@ -38,6 +39,11 @@ manylinux-x86_64-image = "manylinux_2_28"
 
 [tool.cibuildwheel.windows]
 archs = ["AMD64"]
+
+# Both built on an Apple silicon runner; x86_64 is cross-compiled. Each one is
+# tested on a Mac of its own architecture by .github/workflows/macos-wheels.yml.
+[tool.cibuildwheel.macos]
+archs = ["arm64", "x86_64"]
 
 # PEP 738 Android tags: android_<api>_<arch> (e.g. android_21_arm64_v8a).
 # cibuildwheel 4.x builds Android wheels for CPython 3.13–3.14 only (matches p4a).
