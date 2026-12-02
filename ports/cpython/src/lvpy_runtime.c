@@ -14,7 +14,11 @@ static PyThread_type_lock lvgl_lock = NULL;
 static long lvgl_lock_owner = -1;
 static int lvgl_lock_depth = 0;
 static int lvpy_nesting_count = 0;
-static int lvpy_lock_save_key = -1;
+/* How deep this thread held the LVGL lock when a callback let go of it for
+ * Python, so the callback can take it back to the same depth. The Py_tss_t
+ * API, not PyThread_create_key(): that legacy call returns -1 wherever
+ * pthread_key_t is not an int (macOS), and the lock was never retaken. */
+static Py_tss_t lvpy_lock_save_tss = Py_tss_NEEDS_INIT;
 
 static void lvpy_drain_pending_releases_if_idle(void);
 static void lvpy_unlock_nodrain(void);
@@ -73,13 +77,13 @@ void lvpy_release_lock_for_python(void)
 {
     long tid = PyThread_get_thread_ident();
     if (lvgl_lock_owner != tid || lvgl_lock_depth == 0) {
-        if (lvpy_lock_save_key >= 0) {
-            PyThread_set_key_value(lvpy_lock_save_key, (void *)(intptr_t)0);
+        if (PyThread_tss_is_created(&lvpy_lock_save_tss)) {
+            PyThread_tss_set(&lvpy_lock_save_tss, (void *)(intptr_t)0);
         }
         return;
     }
-    if (lvpy_lock_save_key >= 0) {
-        PyThread_set_key_value(lvpy_lock_save_key, (void *)(intptr_t)lvgl_lock_depth);
+    if (PyThread_tss_is_created(&lvpy_lock_save_tss)) {
+        PyThread_tss_set(&lvpy_lock_save_tss, (void *)(intptr_t)lvgl_lock_depth);
     }
     while (lvgl_lock_depth > 0) {
         lvpy_unlock_nodrain();
@@ -88,14 +92,14 @@ void lvpy_release_lock_for_python(void)
 
 void lvpy_reacquire_lock_after_python(void)
 {
-    if (lvpy_lock_save_key < 0) {
+    if (!PyThread_tss_is_created(&lvpy_lock_save_tss)) {
         return;
     }
-    int saved = (int)(intptr_t)PyThread_get_key_value(lvpy_lock_save_key);
+    int saved = (int)(intptr_t)PyThread_tss_get(&lvpy_lock_save_tss);
     for (int i = 0; i < saved; i++) {
         lvpy_lock();
     }
-    PyThread_set_key_value(lvpy_lock_save_key, (void *)(intptr_t)0);
+    PyThread_tss_set(&lvpy_lock_save_tss, (void *)(intptr_t)0);
 }
 
 void lvpy_nesting_inc(void)
@@ -1139,8 +1143,8 @@ void py_lv_runtime_init_types(void)
     if (!lvgl_lock) {
         lvgl_lock = PyThread_allocate_lock();
     }
-    if (lvpy_lock_save_key < 0) {
-        lvpy_lock_save_key = PyThread_create_key();
+    if (!PyThread_tss_is_created(&lvpy_lock_save_tss)) {
+        PyThread_tss_create(&lvpy_lock_save_tss);
     }
     if (!PyLvReferenceError) {
         PyLvReferenceError = PyErr_NewException("lvgl.LvReferenceError", NULL, NULL);
