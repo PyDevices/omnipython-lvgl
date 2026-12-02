@@ -1058,6 +1058,46 @@ void *lvpy_peek_indev_event_cb_user_data(lv_indev_t *indev, lv_event_cb_t cb, vo
         lv_indev_get_event_count(indev), lvpy_indev_peek_get_dsc, &ctx, cb, specific_user_data);
 }
 
+/* What LVGL reads through a pointer it keeps -- a line's points, a button
+ * matrix's map -- held for as long as the LVGL object lives, and let go by
+ * its delete hook. Not on the Python wrapper: a wrapper can be collected
+ * while its object lives on, and the memory went with it (omnipython-lvgl#52).
+ * {int(lv_obj_t address): {key: object}}; a later call with the same key
+ * replaces what the earlier one kept. */
+static PyObject *lvpy_obj_keep = NULL;
+
+int lvpy_keep_for_obj(lv_obj_t *obj, const char *key, PyObject *keep)
+{
+    if (!lvpy_obj_keep && !(lvpy_obj_keep = PyDict_New())) return -1;
+    PyObject *addr = PyLong_FromVoidPtr(obj);
+    if (!addr) return -1;
+    PyObject *held = PyDict_GetItemWithError(lvpy_obj_keep, addr);
+    if (!held) {
+        if (PyErr_Occurred() || !(held = PyDict_New())) { Py_DECREF(addr); return -1; }
+        int rc = PyDict_SetItem(lvpy_obj_keep, addr, held);
+        Py_DECREF(held);
+        if (rc != 0) { Py_DECREF(addr); return -1; }
+    }
+    Py_DECREF(addr);
+    return PyDict_SetItemString(held, key, keep);
+}
+
+static void lvpy_release_obj_keep(lv_obj_t *obj)
+{
+    if (!lvpy_obj_keep || LVPY_IS_FINALIZING()) return;
+    PyObject *addr = PyLong_FromVoidPtr(obj);
+    if (!addr) { PyErr_Clear(); return; }
+    PyObject *held = PyDict_GetItemWithError(lvpy_obj_keep, addr);
+    if (held) {
+        /* LVGL is still deleting the object; let go once it is done. */
+        Py_INCREF(held);
+        if (PyDict_DelItem(lvpy_obj_keep, addr) == 0) lvpy_defer_release(held);
+        else Py_DECREF(held);
+    }
+    PyErr_Clear();
+    Py_DECREF(addr);
+}
+
 static void py_lv_delete_cb(lv_event_t *e)
 {
     PyGILState_STATE gstate = PyGILState_Ensure();
@@ -1070,6 +1110,7 @@ static void py_lv_delete_cb(lv_event_t *e)
                 lvpy_release_callback_user_data(lv_event_dsc_get_user_data(dsc));
             }
         }
+        lvpy_release_obj_keep(lv_obj);
         py_lv_obj_t *self = (py_lv_obj_t *)lv_obj->user_data;
         if (self) self->lv_obj = NULL;
     }

@@ -98,6 +98,7 @@ PyObject *get_callback_dict_from_user_data(void *user_data);
 /* Per-registration callback dicts (add_event_cb with user_data=None) are Py_INCREF'd in mp_lv_callback. */
 int lvpy_is_per_registration_callback_dict(void *user_data);
 void lvpy_release_callback_user_data(void *user_data);
+int lvpy_keep_for_obj(lv_obj_t *obj, const char *key, PyObject *keep);
 void lvpy_release_struct_holder(void *holder);
 void lvpy_timer_bind(lv_timer_t *timer);
 void lvpy_anim_bind(lv_anim_t *anim);

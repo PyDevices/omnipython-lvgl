@@ -1062,7 +1062,8 @@ def build_py_func_arg_line(arg, index, func, py_var):
         # the generic mp_to_ptr lowering both rejected str sequences and,
         # had it worked, would have dangled. lvpy_str_arr_arg (emitted in
         # the file preamble) converts a sequence of str and retains the
-        # array + strings on the widget under a per-function key.
+        # array + strings for as long as the widget lives, under a
+        # per-function key.
         fixed_arg = copy.deepcopy(arg)
         convert_array_to_ptr(fixed_arg)
         cname = _c_param_name(arg, index)
@@ -1104,7 +1105,7 @@ def build_py_func_arg_line(arg, index, func, py_var):
     ):
         # const lv_point_precise_t points[] and friends: a list of structs
         # (or dicts) becomes a C array, as on MicroPython; a buffer passes
-        # through. Either way it is retained on the widget, because LVGL
+        # through. Either way it is kept while the widget lives, because LVGL
         # keeps the pointer (lv_line_set_points never copies;
         # lvgl-bindings#37).
         arg_metadata = {"type": lv_mp_type[arg_type]}

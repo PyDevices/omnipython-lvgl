@@ -200,6 +200,8 @@ static void lvpy_str_arr_capsule_free(PyObject *capsule)
     PyMem_Free(PyCapsule_GetPointer(capsule, NULL));
 }
 
+static int lvpy_struct_arr_retain(PyObject *self, const char *key, PyObject *keep);
+
 static void *lvpy_str_arr_arg(PyObject *self, PyObject *arg, const char *key)
 {
     if (!arg || arg == Py_None) return NULL;
@@ -231,8 +233,7 @@ static void *lvpy_str_arr_arg(PyObject *self, PyObject *arg, const char *key)
     Py_DECREF(items);
     Py_DECREF(capsule);
     if (!pair) return NULL;
-    PyObject *callbacks = mp_get_callbacks(self);
-    int rc = callbacks ? PyDict_SetItemString(callbacks, key, pair) : -1;
+    int rc = lvpy_struct_arr_retain(self, key, pair);
     Py_DECREF(pair);
     if (rc != 0) return NULL;
     return (void *)arr;
@@ -245,7 +246,8 @@ static void *lvpy_str_arr_arg(PyObject *self, PyObject *arg, const char *key)
  * a C array, the way MicroPython converts it; anything else goes through
  * mp_to_ptr, so a packed buffer still works. LVGL may keep the pointer
  * (lv_line_set_points does), so the array or buffer is retained under a
- * per-function key: on the widget's callback dict when self is a widget,
+ * per-function key: for as long as the LVGL object lives when self is a
+ * widget (lvpy_keep_for_obj, not the wrapper, which can be collected first),
  * else in a module dict keyed by self's address. A repeat call for the same
  * function releases the previous one.
  */
@@ -258,8 +260,8 @@ static int lvpy_struct_arr_retain(PyObject *self, const char *key, PyObject *kee
 {
 #ifdef LV_OBJ_T
     if (self && PyObject_TypeCheck(self, &py_lv_obj_type)) {
-        PyObject *callbacks = mp_get_callbacks(self);
-        return callbacks ? PyDict_SetItemString(callbacks, key, keep) : -1;
+        lv_obj_t *obj = mp_to_lv(self);
+        return obj ? lvpy_keep_for_obj(obj, key, keep) : -1;
     }
 #endif
     if (!lvpy_struct_arr_keep && !(lvpy_struct_arr_keep = PyDict_New())) return -1;
