@@ -1,0 +1,16 @@
+# The sdist builds the extension where no wheel fits, so it carries every
+# source setup.py compiles and every header those sources include: the
+# generated binding and its stub, lv_conf.h, the CPython runtime with the
+# vendored jpegio decoder, and LVGL's own src/ and include/ from the lvgl
+# submodule. LVGL's demos, examples, docs and tests stay out; the build
+# doesn't reach them.
+include VERSION
+include lv_conf.h
+include generated/lvgl_python.c
+include generated/lvgl.pyi
+include ports/cpython/JPEGIO_COMMIT
+recursive-include ports/cpython/src *
+include lvgl/lvgl.h lvgl/lvgl_private.h lvgl/lv_version.h
+include lvgl/LICENCE.txt lvgl/COPYRIGHTS.md
+recursive-include lvgl/src *
+recursive-include lvgl/include *
