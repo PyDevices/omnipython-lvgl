@@ -56,9 +56,10 @@ import micropip
 await micropip.install("omnipython-lvgl")
 ```
 
-The Pyodide wheel installs on Pyodide 314 (Python 3.14). Pyodide 0.29 and older
-don't accept its platform tag, so micropip falls back to an empty 0.0.1
-placeholder and `import lvgl` fails.
+The Pyodide wheels install on Pyodide 0.29.4 or later (Python 3.13) and on
+Pyodide 314 (Python 3.14). Pyodide 0.29.0 to 0.29.3 don't accept the wheel's
+platform tag, and PyPI takes no tag they do, so there micropip falls back to an
+empty 0.0.1 placeholder and `import lvgl` fails. Use 0.29.4 or later.
 
 On Windows Python from WSL, use `pip.exe` and `python.exe` the same way:
 
