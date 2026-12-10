@@ -107,13 +107,14 @@ All LVGL smoke tests passed.
 
 CircuitPython has no `machine.Timer`, so the application pumps LVGL: `app.run()`
 or your own `asyncio` loop. With [omnipython](https://github.com/PyDevices/omnipython),
-`display_driver` does the wiring. Put omnipython on the board as source
+`appdev.lvgl.start()` does the wiring. Put omnipython on the board as source
 (`--no-mpy`), with your `board_config`:
 
 ```python
-import display_driver  # noqa: F401 - initializes display and input
 import lvgl as lv
-from display_driver import app
+from appdev import lvgl
+
+app = lvgl.start()  # creates the display and input
 
 scr = lv.screen_active()
 label = lv.label(scr)
@@ -123,7 +124,7 @@ label.center()
 app.run()
 ```
 
-`display_driver` wants a `board_config` unless your code has already created an
+`start()` wants a `board_config` unless your code has already created an
 `appdev.App`. To skip omnipython, give LVGL a buffer and a flush callback as the
 [first program](../get-started/first-program.md) does.
 

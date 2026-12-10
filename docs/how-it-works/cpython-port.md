@@ -45,7 +45,7 @@ behind it is CPython runtime work, in `ports/cpython/src/lvpy_runtime.*`.
    and convert Python values, take the runtime's LVGL lock where needed, and
    call the matching LVGL C function.
 3. The extension does not choose a display, an event loop or a board. With
-   omnipython installed, its `display_driver` wires one up; without it you give
+   omnipython installed, its `appdev.lvgl.start()` wires one up; without it you give
    LVGL a buffer and a flush callback.
 
 ## Rules the runtime keeps

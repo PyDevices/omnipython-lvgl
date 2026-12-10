@@ -7,11 +7,11 @@ generator output: edit them here, and every build picks up the change.
 |------|--------|-------|
 | `fs_driver.py` | `import fs_driver` | Python-backed `lv_fs` driver: `fs_driver.register("S")`, then `lv.binfont_create("S:fonts/x.bin")` streams from the platform filesystem. Pairs with the runtime-loadable fonts in [`../fonts/`](../fonts/) |
 
-`display_driver.py`, the coordinator that wires LVGL to a PyDevices
+`appdev/lvgl.py`, the coordinator that wires LVGL to a PyDevices
 `board_config`, lives in
-[PyDevices/omnipython `lib/`](https://github.com/PyDevices/omnipython/blob/main/lib/display_driver.py)
-and ships with `omnipython`, beside the `appdev`, `events`, `keys` and `multimer`
-it needs.
+[PyDevices/omnipython `lib/`](https://github.com/PyDevices/omnipython/blob/main/lib/appdev/lvgl.py)
+and ships with `omnipython`, beside the `appdev`, `omnipython.events`,
+`omnipython.keys` and `multimer` it needs.
 
 ## How it ships
 
@@ -27,4 +27,4 @@ it needs.
 mip.install("github:PyDevices/omnipython-lvgl/packages/fs_driver.json")
 ```
 
-`display_driver` comes with `omip.install("omnipython")`.
+`appdev.lvgl` comes with `omip.install("omnipython")`.

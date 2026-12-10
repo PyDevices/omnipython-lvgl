@@ -51,9 +51,10 @@ the pipeline.
 ## Driving the display
 
 The binding does not choose a display, an event loop or a board. For that,
-omnipython has a `display_driver` module that wires LVGL to a `board_config`:
-display flush, input devices and the event loop. It ships with
+omnipython's `appdev.lvgl.start()` wires LVGL to a `board_config`: display
+flush, input devices and the event loop. It ships with
 [omnipython](https://github.com/PyDevices/omnipython), because it needs that
-package's `appdev`, `events`, `keys` and `multimer`, and the bindings don't. You
+package's `appdev`, `omnipython.events`, `omnipython.keys` and `multimer`, and
+the bindings don't. You
 can also use the bindings with plumbing of your own, as
 [the first program](../get-started/first-program.md) does.

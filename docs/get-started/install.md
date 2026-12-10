@@ -68,12 +68,6 @@ pip.exe install omnipython-lvgl
 python.exe -c "import lvgl as lv; lv.init(); lv.deinit(); print('ok')"
 ```
 
-An older `omnipython-lvgl` wheel carried `display_driver.py`, which ships in
-`omnipython`. Upgrade both in one command, `pip install -U omnipython omnipython-lvgl`.
-Upgraded on its own after an `omnipython` that already has the file, pip's
-uninstall of the old `omnipython-lvgl` deletes the `display_driver.py` both
-wheels wrote; `pip install --force-reinstall --no-deps omnipython` puts it back.
-
 No wheel for your platform? [Build it from source](../guides/build-the-cpython-extension-from-source.md).
 
 ## MicroPython-compatible firmware
@@ -122,7 +116,7 @@ has the details.
 
 The three builds share one binding, so everything after `import lvgl as lv`
 is the same. What differs is how the screen is driven. On a board, or on a
-desktop with PyDevices, the `display_driver` helper from
+desktop with PyDevices, `appdev.lvgl.start()` from
 [omnipython](https://github.com/PyDevices/omnipython) wires LVGL to the display
 and touch for you. Without it, you give LVGL a buffer and a flush callback, as
 [the first program](first-program.md) does.

@@ -12,7 +12,7 @@ end, so two builds can be compared line by line.
 What it measures:
 
 * free heap before ``import lvgl``, after it, and after the board's display
-  starts (``board_config`` and ``display_driver``), where there is one;
+  starts (``board_config`` and ``appdev.lvgl``), where there is one;
 * the heap each scene's widgets take;
 * the median time of one refresh (``lv.refr_now``) for four fixed scenes:
   a full-screen redraw, a scrolling list, rotated and scaled images, and
@@ -104,10 +104,11 @@ screen_disp = None
 if not _render_only():
     try:
         import board_config  # noqa: F401
-        import display_driver
+        from appdev import lvgl
+        lvgl.start()
 
         screen_disp = lv.display_get_default()
-        inst = display_driver.event_loop.current_instance()
+        inst = lvgl.event_loop.current_instance()
         if inst is not None:
             # The bench drives every refresh itself.
             inst.disable()

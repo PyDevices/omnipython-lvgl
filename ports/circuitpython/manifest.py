@@ -4,7 +4,7 @@
 
 # Frozen Python helpers that ship with the LVGL CircuitPython integration:
 # fs_driver.py, kept once at the root of this repository in python/. LVGL's
-# OmniPython coordinator, display_driver.py, ships with omnipython (lib/): put
+# OmniPython coordinator, appdev/lvgl.py, ships with omnipython (lib/): put
 # omnipython on CIRCUITPY as source, as you do for appdev, events and keys.
 #
 # Freeze-only: upstream port/board/variant frozen modules come from a

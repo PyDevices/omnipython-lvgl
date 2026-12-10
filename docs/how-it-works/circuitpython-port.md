@@ -23,13 +23,13 @@ ports/circuitpython user C module glue
                   |    passes it via FROZEN_MANIFEST)
                   |
                   v
-CircuitPython firmware + omnipython: import display_driver, then import lvgl
+CircuitPython firmware + omnipython: appdev.lvgl.start(), then import lvgl
 ```
 
 ## Why the application pumps LVGL
 
-CircuitPython has no `machine.Timer` for this, so after importing
-`display_driver` and `lvgl` the application runs `app.run()` or its own
+CircuitPython has no `machine.Timer` for this, so after
+`appdev.lvgl.start()` the application runs `app.run()` or its own
 `asyncio` loop to keep LVGL's tasks and events moving.
 
 ## The JPEG decoder
