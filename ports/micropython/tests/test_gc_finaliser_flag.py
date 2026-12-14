@@ -14,8 +14,8 @@ had been freed and reused, and ``gc.collect()`` died with SIGBUS
 (PyDevices/lvgl-micropython#10).
 
 A build is the real proof and this is a source check, but the flag is one
-character and worth pinning: nothing in the bindings ever wanted it (the
-generated module defines no ``__del__`` at all).
+character and worth pinning: the one object that does have a ``__del__``, the
+module's soft-reset guard, comes from ``mp_obj_malloc_with_finaliser()``.
 """
 
 import re

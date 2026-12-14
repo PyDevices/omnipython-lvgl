@@ -429,7 +429,44 @@ void mp_lv_deinit_gc(void)
 extern void LVMP_AFTER_LV_INIT(void);
 #endif
 
+#if !MICROPY_ENABLE_FINALISER
+#error "lvgl needs MICROPY_ENABLE_FINALISER: a finaliser deinitialises LVGL at a soft reset"
+#endif
+
+// LVGL keeps its state in the GC heap, which a soft reset throws away. This
+// object is rooted, so nothing collects it before the heap's final sweep, and
+// its finaliser then drops LVGL's roots, so the next lv.init() starts afresh.
+// Without it lv.init() finds mp_lv_roots still set and reads freed memory.
+MP_REGISTER_ROOT_POINTER(mp_obj_t lvgl_guard);
+
+static mp_obj_t lvgl_guard_del(mp_obj_t self_in) {
+    (void)self_in;
+    // Not lv_deinit(): it shrinks its lists with lv_realloc(), which fails in a
+    // finaliser because the GC is locked, and LVGL then reads a NULL list.
+    // Everything lv_deinit() would free is in the heap being swept.
+    mp_lv_deinit_gc();
+    MP_STATE_VM(lvgl_guard) = MP_OBJ_NULL;
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(lvgl_guard_del_obj, lvgl_guard_del);
+
+static const mp_rom_map_elem_t lvgl_guard_locals_table[] = {
+    { MP_ROM_QSTR(MP_QSTR___del__), MP_ROM_PTR(&lvgl_guard_del_obj) },
+};
+static MP_DEFINE_CONST_DICT(lvgl_guard_locals, lvgl_guard_locals_table);
+
+static MP_DEFINE_CONST_OBJ_TYPE(
+    lvgl_guard_type,
+    MP_QSTR_lvgl,
+    MP_TYPE_FLAG_NONE,
+    locals_dict, &lvgl_guard_locals
+    );
+
 static mp_obj_t lvgl_mod_init(void) {
+    if (MP_STATE_VM(lvgl_guard) == MP_OBJ_NULL) {
+        mp_obj_base_t *guard = mp_obj_malloc_with_finaliser(mp_obj_base_t, &lvgl_guard_type);
+        MP_STATE_VM(lvgl_guard) = MP_OBJ_FROM_PTR(guard);
+    }
     mp_lv_init_gc();
     if (!lv_is_initialized()) {
         lv_init();
