@@ -333,7 +333,11 @@ static mp_obj_t make_new(
         lv_obj = mp_call_function_n_kw(MP_OBJ_FROM_PTR(lv_obj_var), n_args, n_kw, args);
     }
 
-    if (!lv_obj) return mp_const_none;
+    // A constructor gives NULL when LVGL could not make the object: LVGL 9.6 does so for a screen
+    // with no display, where 9.5 asserted. lv_to_mp() turns NULL into None, which is no LVGL object.
+    if (lv_obj == mp_const_none) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("LVGL could not create the object: is there a display?"));
+    }
 
     mp_lv_obj_t *self = MP_OBJ_TO_PTR(lv_obj);
     if (self->base.type != type)

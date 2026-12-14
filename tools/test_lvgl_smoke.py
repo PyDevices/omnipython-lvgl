@@ -172,6 +172,36 @@ def test_before_init(lv):
     print("OK: LVGL calls before lv.init() raise RuntimeError")
 
 
+def test_constructor_without_display(lv):
+    """A screen made after lv.init() but before any display raises RuntimeError.
+
+    LVGL 9.6 gives NULL from lv_obj_create(NULL) when there is no display
+    (9.5 asserted). The MicroPython and CircuitPython bindings took that NULL
+    for an LVGL object and crashed. The CPython extension wraps the result
+    in its own runtime and doesn't take this path (there lv.obj(None) with
+    no display returns None), so only the embedded ports are checked.
+    """
+    if _is_cpython():
+        return
+    if lv.display_get_default() is not None:
+        _fail("a display exists where the no-display test starts")
+
+    def expect_error(what, call):
+        try:
+            call()
+        except RuntimeError as exc:
+            if "display" not in str(exc):
+                _fail("{}: RuntimeError without a hint: {}".format(what, exc))
+            return
+        _fail("{} with no display did not raise".format(what))
+
+    # A screen: the one object LVGL makes with no parent. (Another widget with
+    # no parent stops on an LVGL assert first, which raises RuntimeError too.)
+    expect_error("obj()", lambda: lv.obj())
+    expect_error("obj(None)", lambda: lv.obj(None))
+    print("OK: a screen made with no display raises RuntimeError")
+
+
 def test_basic(lv):
     lv.init()
     if hasattr(lv, "is_initialized") and not lv.is_initialized():
@@ -826,6 +856,7 @@ def main():
     test_before_init(lv)
 
     test_basic(lv)
+    test_constructor_without_display(lv)
     disp, buf = _setup_display(lv)
     try:
         if _is_cpython():
