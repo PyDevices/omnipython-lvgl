@@ -23,7 +23,7 @@ omnipython-lvgl/
                         The CPython wheel (built from the root; see below)
   ports/micropython/    MicroPython user C module: build files, allocator, build stamp
   ports/circuitpython/  CircuitPython user C module: module sources, allocator, JPEG decoder
-  ports/cpython/        CPython runtime (src/), jpegio's decoder (src/jpegio/), tests
+  ports/cpython/        CPython runtime (src/), JPEGIO_COMMIT, tests
   docs/                 The docs site's source
   tests/                Generator tests
   tools/                The smoke suite every interpreter runs, artifact hashing
@@ -173,18 +173,19 @@ the digests.
 
 ## Sync the CPython JPEG decoder
 
-The CPython extension draws JPEGs with jpegio's LVGL decoder, the one
-MicroPython builds use, so a JPEG draws the same on every interpreter. It is
-copied into `ports/cpython/src/jpegio/` from
-[omnipython-builds](https://github.com/PyDevices/omnipython-builds)'s
-`modules/jpegio`, at the commit recorded in `ports/cpython/JPEGIO_COMMIT`. To
-move it, from an exact commit:
+The CPython extension uses the same LVGL JPEG decoder as MicroPython. Checkout
+builds fetch it from [omnipython-builds](https://github.com/PyDevices/omnipython-builds)
+at the commit in `ports/cpython/JPEGIO_COMMIT`. The source distribution includes
+the fetched files so installing from it needs no GitHub access.
+
+To update the decoder, put the full commit SHA in `ports/cpython/JPEGIO_COMMIT`.
+Then run the fetch command from the root of the checkout.
 
 ```bash
-ports/cpython/scripts/sync_from_jpegio.sh --ref <40-character-commit-sha>
+python ports/cpython/scripts/fetch_jpegio.py
 ```
 
-Commit `ports/cpython/JPEGIO_COMMIT` and `ports/cpython/src/jpegio/` together.
+Commit the pin after testing the extension.
 
 ## Releasing
 

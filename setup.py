@@ -8,12 +8,13 @@ It sits at the repository root, not in ports/cpython/, because the wheel
 build (cibuildwheel, for Linux, Windows, Android and Pyodide) runs from the
 root, and every source it compiles -- the generated binding, lv_conf.h and
 the lvgl submodule -- lives here. The CPython runtime's own C files, the
-vendored jpegio decoder and the extension's tests are in ports/cpython/.
+pinned jpegio decoder and the extension's tests are in ports/cpython/.
 """
 
 from __future__ import annotations
 
 import os
+import runpy
 import sys
 from pathlib import Path
 
@@ -25,7 +26,6 @@ PORT = "ports/cpython"
 LVGL_DIR = ROOT / "lvgl"
 GENERATED = ROOT / "generated" / "lvgl_python.c"
 GENERATED_PYI = ROOT / "generated" / "lvgl.pyi"
-JPEGIO_PIN = ROOT / PORT / "JPEGIO_COMMIT"
 JPEGIO_DIR = ROOT / PORT / "src" / "jpegio"
 
 if not GENERATED.is_file():
@@ -33,18 +33,12 @@ if not GENERATED.is_file():
         f"{GENERATED} not found. Run: {ROOT / 'regenerate_all.sh'} --target cpython"
     )
 
-if not JPEGIO_PIN.is_file() or len(JPEGIO_PIN.read_text().strip()) != 40:
-    raise SystemExit(f"{JPEGIO_PIN} must contain the exact source commit")
-
-if not (JPEGIO_DIR / "lvgl_decoder.c").is_file():
-    raise SystemExit(
-        f"{JPEGIO_DIR} not found. Run: {ROOT / PORT / 'scripts/sync_from_jpegio.sh'}"
-    )
-
 if not (LVGL_DIR / "lvgl.h").is_file():
     raise SystemExit(
         "lvgl submodule missing. Run: git submodule update --init lvgl"
     )
+
+runpy.run_path(str(ROOT / PORT / "scripts" / "fetch_jpegio.py"), run_name="__main__")
 
 # LVGL's own TJPGD is off (lv_conf.h: LV_USE_TJPGD 0), so its tjpgd.c compiles
 # to nothing. The JPEG decoder is jpegio's, from src/jpegio/ (JPEGIO_COMMIT),
