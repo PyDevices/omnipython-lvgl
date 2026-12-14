@@ -40,3 +40,26 @@ def test_stm32_single_float_builds_get_a_double_sqrt():
     assert "/ports/stm32" in make
     shim = (ROOT / "src" / "lv_sqrt_single.c").read_text()
     assert "MICROPY_FLOAT_IMPL == MICROPY_FLOAT_IMPL_FLOAT" in shim
+
+
+def test_lodepng_can_be_disabled_by_the_build_and_wires_pngio():
+    lv_conf = (REPO / "lv_conf.h").read_text()
+    assert "#ifndef LV_USE_LODEPNG\n    #define LV_USE_LODEPNG 1\n#endif" in lv_conf
+
+    for gen in ("lvgl_micropython.c", "lvgl_circuitpython.c", "lvgl_python.c"):
+        text = (REPO / "generated" / gen).read_text()
+        assert "#if !LV_USE_LODEPNG\nstatic void lv_lodepng_init(void) {}\nstatic void lv_lodepng_deinit(void) {}\n#endif" in text
+
+    mp_gen = (REPO / "generated" / "lvgl_micropython.c").read_text()
+    assert "#ifdef LVMP_AFTER_LV_INIT\n    LVMP_AFTER_LV_INIT();\n#endif" in mp_gen
+
+    make = (ROOT / "micropython.mk").read_text()
+    cmake = (ROOT / "micropython.cmake").read_text()
+    assert "-DLVMP_AFTER_LV_INIT=lvmp_after_lv_init" in make
+    assert "LVMP_AFTER_LV_INIT=lvmp_after_lv_init" in cmake
+
+    hook = (ROOT / "src" / "lvgl_micropython_build.c").read_text()
+    assert "void lvmp_after_lv_init(void)" in hook
+    assert "#if !LV_USE_LODEPNG" in hook
+    assert "mp_import_name(MP_QSTR_pngio" in hook
+    assert "MP_QSTR_register_lvgl_decoder" in hook

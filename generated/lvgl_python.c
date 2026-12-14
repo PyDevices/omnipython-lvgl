@@ -38,6 +38,11 @@
 LV_DEPRECATIONS_IGNORE_BEGIN
 #endif
 
+#if !LV_USE_LODEPNG
+static void lv_lodepng_init(void) {}
+static void lv_lodepng_deinit(void) {}
+#endif
+
 
 #define LV_OBJ_T lv_obj_t
 

@@ -111,6 +111,20 @@ def test_tjpgd_is_private_on_every_target():
     assert functions["lv_tjpgd_deinit"].visibility == "private"
 
 
+def test_lodepng_stays_public_when_optional_on_micropython():
+    # LV_USE_LODEPNG defaults to 1 (CircuitPython, CPython, and MicroPython
+    # without pngio keep it); generated C emits static no-op stubs under
+    # #if !LV_USE_LODEPNG so the public API stays uniform when pngio turns it off.
+    ir = parse_source(
+        "void lv_lodepng_init(void); void lv_lodepng_deinit(void);"
+    )
+    model = build_api_model(ir)
+    functions = {function.c_name: function for function in model.functions}
+
+    assert functions["lv_lodepng_init"].visibility == "public"
+    assert functions["lv_lodepng_deinit"].visibility == "public"
+
+
 def test_policy_file_is_complete_for_the_current_translation_unit():
     source = Path(__file__).parents[1] / "generated" / "lvgl.pp"
     from binding.ir import parse_source

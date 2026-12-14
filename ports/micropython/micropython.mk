@@ -19,6 +19,8 @@ SOURCES = $(shell find $(LVGL_DIR)/src -type f -name "*.c")
 # Built without jpegio (omnipython-builds' modules/jpegio since 2026-10-06;
 # displayif's before), this module decodes PNG and LVGL's BIN and draws nothing
 # at all for a JPEG -- silently, at run time. Say so at build time instead (#11).
+# When pngio is in the build, it sets LV_USE_LODEPNG=0 and supplies LVGL's PNG
+# decoder instead of LodePNG; without pngio, LodePNG stays in.
 ifeq ($(findstring jpegio,$(USER_C_MODULES)),)
 $(info omnipython-lvgl: no jpegio in this build -- lv.image will not draw a JPEG.)
 $(info   jpegio owns the TJpgDec decoder; PNG and LVGL BIN still decode.)
@@ -78,7 +80,7 @@ SRC_USERMOD_C += $(LVMP_DIR)/src/lv_assert_micropython.c
 # Computed at build time from this repository's git, never stored; "unknown" when
 # there is no git (a tarball). Read on a target as <module>.__revision__.
 LVMP_REVISION := $(shell git -C $(LVMP_DIR) describe --always --dirty --abbrev=7 2>/dev/null || echo unknown)
-CFLAGS_USERMOD += -DLVMP_REVISION='"$(LVMP_REVISION)"'
+CFLAGS_USERMOD += -DLVMP_REVISION='"$(LVMP_REVISION)"' -DLVMP_AFTER_LV_INIT=lvmp_after_lv_init
 
 # With LV_USE_FLOAT=1, upstream LVGL trips -Werror=double-promotion / float-conversion.
 # Port Makefiles (unix/webassembly) append -Wdouble-promotion after CFLAGS_USERMOD,
@@ -109,6 +111,7 @@ $(foreach s,$(SOURCES),\
 	$(eval $(call LVMP_OBJ,$(s:.c=.o)): CFLAGS += $(LVMP_FLOAT_CFLAGS)))
 $(eval $(call LVMP_OBJ,$(LVMP_C:.c=.o)): CFLAGS += $(LVMP_FLOAT_CFLAGS))
 $(eval $(call LVMP_OBJ,$(LVMP_DIR)/src/lv_mem_core_micropython.o): CFLAGS += $(LVMP_FLOAT_CFLAGS))
+$(eval $(call LVMP_OBJ,$(LVMP_DIR)/src/lvgl_micropython_build.o): CFLAGS += $(LVMP_FLOAT_CFLAGS))
 # LVGL 9.6's lv_snapshot_take returns LV_RESULT_INVALID, which is 0, from a
 # function that returns a pointer. GCC takes that as NULL; clang (emcc, on the
 # webassembly port) fails it under -Werror. GCC ignores the flag.

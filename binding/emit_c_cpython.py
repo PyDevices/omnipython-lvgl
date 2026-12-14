@@ -154,6 +154,11 @@ def emit_c(ctx):
 #ifdef LV_DEPRECATIONS_IGNORE_BEGIN
 LV_DEPRECATIONS_IGNORE_BEGIN
 #endif
+
+#if !LV_USE_LODEPNG
+static void lv_lodepng_init(void) {{}}
+static void lv_lodepng_deinit(void) {{}}
+#endif
 """.format(
         module_name=module_name,
         target_banner=_target_banner,

@@ -42,6 +42,15 @@
 LV_DEPRECATIONS_IGNORE_BEGIN
 #endif
 
+/* When LV_USE_LODEPNG is turned off by the build (for example, beside pngio),
+ * lv_lodepng.h omits these declarations and lv_lodepng.c compiles empty, while
+ * the generated Python API stays unchanged. No-op stubs keep the wrappers
+ * compiling and linking either way. */
+#if !LV_USE_LODEPNG
+static void lv_lodepng_init(void) {}
+static void lv_lodepng_deinit(void) {}
+#endif
+
 
 #define LV_OBJ_T lv_obj_t
 
@@ -411,11 +420,21 @@ void mp_lv_deinit_gc(void)
 }
 
 #ifndef LV_CIRCUITPYTHON_BUILD
+/* A MicroPython build can run port setup at the end of every lv.init() by
+ * defining LVMP_AFTER_LV_INIT as a void(void) function, so it must be safe to
+ * call twice. CPython's is LVPY_AFTER_LV_INIT. */
+#ifdef LVMP_AFTER_LV_INIT
+extern void LVMP_AFTER_LV_INIT(void);
+#endif
+
 static mp_obj_t lvgl_mod_init(void) {
     mp_lv_init_gc();
     if (!lv_is_initialized()) {
         lv_init();
     }
+#ifdef LVMP_AFTER_LV_INIT
+    LVMP_AFTER_LV_INIT();
+#endif
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_0(lvgl_mod_init_obj, lvgl_mod_init);
