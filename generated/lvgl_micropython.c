@@ -428,7 +428,7 @@ extern void LVMP_AFTER_LV_INIT(void);
 #endif
 
 #if !MICROPY_ENABLE_FINALISER
-#error "lvgl needs MICROPY_ENABLE_FINALISER: a finaliser deinitialises LVGL at a soft reset"
+#error "lvgl needs MICROPY_ENABLE_FINALISER: a finaliser clears LVGL's heap pointers at a soft reset"
 #endif
 
 // LVGL keeps its state in the GC heap, which a soft reset throws away. This
