@@ -22,3 +22,6 @@ lextab.py
 yacctab.py
 # Scratch logs from workspace build runs
 .cursor/build-all*
+
+# Fetched at the commit in ports/cpython/JPEGIO_COMMIT.
+/ports/cpython/src/jpegio/

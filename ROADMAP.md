@@ -10,5 +10,3 @@ missing for you, open an [issue](https://github.com/PyDevices/omnipython-lvgl/is
   measures faster than drawing in software.
 - `lv_conf.h` follows LVGL 9.6's template, so every 9.6 option is listed in
   place with the value this build uses.
-- LVGL's JPEG decoder built from jpegio's source where the firmware has jpegio,
-  rather than from a copy kept in step by hand.

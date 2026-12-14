@@ -3,7 +3,7 @@ name: Build sdist
 # The source distribution PyPI offers where no wheel fits: musl Linux,
 # 32-bit Windows, Linux on 32-bit ARM, a CPython the wheels don't cover.
 # MANIFEST.in carries everything setup.py compiles -- the generated binding,
-# lv_conf.h, the CPython runtime with the vendored jpegio decoder, and LVGL's
+# lv_conf.h, the CPython runtime with the pinned jpegio decoder, and LVGL's
 # src/ and include/ from the lvgl submodule -- so pip builds it without git or
 # a network. This workflow proves that before the sdist goes anywhere: it
 # builds a wheel from the sdist with networking off, installs it and runs the
@@ -24,6 +24,8 @@ on:
       - setup.py
       - MANIFEST.in
       - pyproject.toml
+      - ports/cpython/JPEGIO_COMMIT
+      - ports/cpython/scripts/fetch_jpegio.py
       - lvgl
       - .github/workflows/build-sdist.yml
   workflow_dispatch:
@@ -83,7 +85,11 @@ jobs:
           for tree in ("lvgl/src", "lvgl/include", "ports/cpython/src"):
               wanted += [str(p) for p in Path(tree).rglob("*") if p.suffix in (".c", ".h")]
           wanted += ["lv_conf.h", "lvgl/lvgl.h", "lvgl/lv_version.h",
-                     "generated/lvgl.pyi", "ports/cpython/JPEGIO_COMMIT"]
+                     "generated/lvgl.pyi", "ports/cpython/JPEGIO_COMMIT",
+                     "ports/cpython/scripts/fetch_jpegio.py",
+                     "ports/cpython/src/jpegio/SOURCE_COMMIT",
+                     "ports/cpython/src/jpegio/tjpgd/LICENSE",
+                     "ports/cpython/src/jpegio/tjpgd/ORIGIN.txt"]
           missing = [path for path in wanted if f"{root}/{path}" not in members]
           if missing:
               raise SystemExit(f"{sdist.name} lacks {len(missing)} files: {missing[:10]}")

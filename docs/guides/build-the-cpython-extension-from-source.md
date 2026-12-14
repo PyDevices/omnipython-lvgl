@@ -11,6 +11,10 @@ the runtime in `ports/cpython/src/`.
 
 Python 3.11 or later with `pip` and `setuptools`, and the `lvgl` submodule.
 
+A network connection for the first build from a clone, which downloads the JPEG
+decoder from GitHub. Later builds reuse it, and the source distribution on PyPI
+already has it.
+
 On Linux and macOS, a C compiler (GCC or Clang) and the Python headers. On
 Debian and Ubuntu:
 

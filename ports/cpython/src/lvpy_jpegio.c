@@ -1,9 +1,6 @@
-// The JPEG decoder for LVGL on CPython: jpegio's, the same one MicroPython and
-// CircuitPython use, synced from omnipython-builds at JPEGIO_COMMIT
-// (scripts/sync_from_jpegio.sh). It decodes the whole image when it opens, so
-// LVGL can scale, rotate and CONTAIN a JPEG; LVGL's own TJPGD decodes tiles
-// and can't. lv.init() calls this right after lv_init(), through the
-// LVPY_AFTER_LV_INIT hook in the generated module (setup.py defines it).
+// CPython registers jpegio's pinned LVGL decoder at lv.init(). Decoding the
+// whole image at open makes it available for contain, scale and rotation.
+// The generated module calls this through its LVPY_AFTER_LV_INIT hook.
 
 #include "jpegio/lvgl_decoder.h"
 
