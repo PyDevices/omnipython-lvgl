@@ -37,6 +37,8 @@ endif()
 # Built without jpegio (omnipython-builds' modules/jpegio since 2026-10-06;
 # displayif's before), this module decodes PNG and LVGL's BIN and draws nothing
 # at all for a JPEG -- silently, at run time. Say so at build time instead (#11).
+# When pngio is in the build, it sets LV_USE_LODEPNG=0 on usermod and supplies
+# LVGL's PNG decoder instead of LodePNG; without pngio, LodePNG stays in.
 if(NOT "${USER_C_MODULES}" MATCHES "jpegio")
     message(NOTICE
         "omnipython-lvgl: no jpegio in this build -- lv.image will not draw "
@@ -58,7 +60,10 @@ execute_process(
 if(NOT LVMP_REVISION)
     set(LVMP_REVISION "unknown")
 endif()
-target_compile_definitions(lv_micropython INTERFACE LVMP_REVISION=\"${LVMP_REVISION}\")
+target_compile_definitions(lv_micropython INTERFACE
+    LVMP_REVISION=\"${LVMP_REVISION}\"
+    LVMP_AFTER_LV_INIT=lvmp_after_lv_init
+)
 target_include_directories(lv_micropython INTERFACE ${BINDINGS_DIR} ${LVMP_DIR})
 target_link_libraries(usermod INTERFACE lv_micropython)
 
