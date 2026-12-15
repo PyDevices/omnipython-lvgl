@@ -618,6 +618,26 @@ def conversion_available(*, conversions, type_name, generate_type):
     return bool(conversions.get(type_name))
 
 
+# LVGL dereferences every stored transition descriptor on a state change.
+# Clearing the property also lets lower-priority styles take effect again.
+_TRANSITION_REMOVERS = {
+    "lv_obj_set_style_transition": "lv_obj_remove_local_style_prop(obj, LV_STYLE_TRANSITION, selector)",
+    "lv_style_set_transition": "lv_style_remove_prop(style, LV_STYLE_TRANSITION)",
+}
+
+
+def function_call(function_name: str, call: str) -> str:
+    """Map a null transition to removal in each runtime's normal call block."""
+    remove = _TRANSITION_REMOVERS.get(function_name)
+    if remove is None:
+        return call
+    return f"""if (value == NULL) {{
+        {remove};
+    }} else {{
+        {call}
+    }}"""
+
+
 def function_reuse_allowed(
     *,
     function_name,
@@ -627,14 +647,16 @@ def function_reuse_allowed(
 ):
     """Return whether two equivalent exported functions may share a wrapper.
 
-    A dynamic-function-pointer wrapper can safely stand in for any equivalent
-    LVGL declaration. A direct-symbol wrapper, used by the native CPython
+    A dynamic-function-pointer wrapper can be shared unless it handles a
+    particular setter specially. A direct-symbol wrapper, used by the native CPython
     backend, may only reuse itself: reusing it for another symbol would call
     the wrong LVGL function. This is an implementation constraint, not a
     public-API exception.
     """
     if not original_generated:
         return False
+    if function_name in _TRANSITION_REMOVERS or original_name in _TRANSITION_REMOVERS:
+        return function_name == original_name
     return supports_dynamic_function_pointer or function_name == original_name
 
 

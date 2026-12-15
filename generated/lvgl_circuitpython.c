@@ -13057,7 +13057,11 @@ static mp_obj_t mp_lv_obj_set_style_transition(size_t mp_n_args, const mp_obj_t 
     lv_obj_t *obj = mp_to_lv(mp_args[0]);
     const lv_style_transition_dsc_t *value = (const lv_style_transition_dsc_t *)mp_write_ptr_lv_style_transition_dsc_t(mp_args[1]);
     lv_style_selector_t selector = (uint32_t)mp_obj_get_int(mp_args[2]);
-    ((void (*)(lv_obj_t *, const lv_style_transition_dsc_t *, lv_style_selector_t))lv_func_ptr)(obj, value, selector);
+    if (value == NULL) {
+        lv_obj_remove_local_style_prop(obj, LV_STYLE_TRANSITION, selector);
+    } else {
+        ((void (*)(lv_obj_t *, const lv_style_transition_dsc_t *, lv_style_selector_t))lv_func_ptr)(obj, value, selector);
+    }
     return mp_const_none;
 }
 
@@ -41194,7 +41198,11 @@ static mp_obj_t mp_lv_style_set_transition(size_t mp_n_args, const mp_obj_t *mp_
 {
     lv_style_t *style = mp_write_ptr_lv_style_t(mp_args[0]);
     const lv_style_transition_dsc_t *value = (const lv_style_transition_dsc_t *)mp_write_ptr_lv_style_transition_dsc_t(mp_args[1]);
-    ((void (*)(lv_style_t *, const lv_style_transition_dsc_t *))lv_func_ptr)(style, value);
+    if (value == NULL) {
+        lv_style_remove_prop(style, LV_STYLE_TRANSITION);
+    } else {
+        ((void (*)(lv_style_t *, const lv_style_transition_dsc_t *))lv_func_ptr)(style, value);
+    }
     return mp_const_none;
 }
 

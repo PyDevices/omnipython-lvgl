@@ -1268,8 +1268,13 @@ def build_api_model(
         objects, structs, enum_tuple, typedefs
     )
 
-    def parameter_type_view(type_):
+    def parameter_type_view(function, parameter):
+        type_ = parameter.type
         resolved = type_view(type_)
+        if parameter.name == "value" and function.c_name in (
+            "lv_obj_set_style_transition", "lv_style_set_transition"
+        ):
+            return replace(resolved, python_type=f"{resolved.python_type} | None", nullable=True)
         if type_.kind == "array" and type_.element is not None:
             element = type_view(type_.element)
             if element.category == "struct":
@@ -1290,7 +1295,7 @@ def build_api_model(
         replace(
             function,
             parameter_views=tuple(
-                parameter_type_view(parameter.type)
+                parameter_type_view(function, parameter)
                 for parameter in function.parameters
             ),
             return_view=type_view(function.return_type),
