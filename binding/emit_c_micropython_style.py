@@ -60,6 +60,7 @@ from .emit_backend import (
     callback_return_conversion_available,
     callback_return_lowering,
     conversion_available,
+    function_call,
     function_reuse_allowed,
     function_return_lowering,
     failed_generation,
@@ -2622,6 +2623,10 @@ static mp_obj_t mp_{func}(size_t mp_n_args, const mp_obj_t *mp_args, void *lv_fu
                         )
                     )
                 else:
+                    send_args = ", ".join(
+                        getattr(arg, "name", None) or f"arg{i}"
+                        for i, arg in enumerate(args)
+                    )
                     print(
                     """
 /*
@@ -2632,14 +2637,13 @@ static mp_obj_t mp_{func}(size_t mp_n_args, const mp_obj_t *mp_args, void *lv_fu
 static mp_obj_t mp_{func}(size_t mp_n_args, const mp_obj_t *mp_args, void *lv_func_ptr)
 {{
     {build_args}
-    {build_result}(({func_ptr})lv_func_ptr)({send_args});
+    {call}
     return {build_return_value};
 }}
 
  """.format(
                         module_name=module_name,
                         func=func.name,
-                        func_ptr=prototype_str,
                         print_func=gen.visit(func),
                         build_args="\n    ".join(
                             [
@@ -2651,13 +2655,10 @@ static mp_obj_t mp_{func}(size_t mp_n_args, const mp_obj_t *mp_args, void *lv_fu
                                 or "void" not in arg.type.type.names
                             ]
                         ),  # Handle the case of 'void' param which should be ignored
-                        send_args=", ".join(
-                            [
-                                (arg.name if (hasattr(arg, "name") and arg.name) else ("arg%d" % i))
-                                for i, arg in enumerate(args)
-                            ]
+                        call=function_call(
+                            func.name,
+                            f"{build_result}(({prototype_str})lv_func_ptr)({send_args});",
                         ),
-                        build_result=build_result,
                         build_return_value=build_return_value,
                     )
                 )

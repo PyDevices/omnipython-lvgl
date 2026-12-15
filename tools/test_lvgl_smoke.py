@@ -529,6 +529,43 @@ def test_remove_style_none(lv):
     print("OK: arc.remove_style(None, PART.KNOB)")
 
 
+def test_transition_none(lv, disp):
+    sw = lv.switch(lv.screen_active())
+    checked = lv.STATE.CHECKED
+    sw.set_style_radius(7, checked)
+    sw.set_style_transition(None, 0)
+    # LVGL skips transitions until the widget has been drawn.
+    lv.refr_now(disp)
+    sw.add_state(checked)
+    if not sw.has_state(checked):
+        _fail("switch did not enter the checked state")
+
+    transition = lv.style_transition_dsc_t()
+    props = bytes((lv.STYLE.RADIUS, 0))
+    transition.init(props, None, 100, 0, None)
+    sw.set_style_transition(transition, checked)
+    value = lv.style_value_t()
+    if sw.get_local_style_prop(lv.STYLE.TRANSITION, value, checked) != lv.STYLE_RES.FOUND:
+        _fail("the switch did not store the transition")
+    sw.set_style_transition(None, checked)
+    if sw.get_local_style_prop(lv.STYLE.TRANSITION, value, checked) != lv.STYLE_RES.NOT_FOUND:
+        _fail("None left a local transition on the switch")
+    if sw.get_style_radius(0) != 7:
+        _fail("clearing a transition removed another style property")
+    sw.delete()
+
+    style = lv.style_t()
+    style.init()
+    style.set_transition(transition)
+    if style.is_empty():
+        _fail("the style did not store the transition")
+    style.set_transition(None)
+    if not style.is_empty():
+        _fail("None left a transition on the style")
+    style.reset()
+    print("OK: None clears widget and style transitions")
+
+
 def test_struct_fields_and_arrays(lv):
     area = _lv_export(lv, "area_t")()
     area.x1 = 3
@@ -863,6 +900,7 @@ def main():
             test_refr_now(lv, disp)
             test_pointer_buffer_dereference(lv, disp)
         test_widget(lv)
+        test_transition_none(lv, disp)
         test_assert_raises(lv, disp)
         test_struct_fields_and_arrays(lv)
         test_line_points_list_and_buffer(lv)

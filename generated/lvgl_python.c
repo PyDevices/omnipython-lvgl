@@ -23146,7 +23146,11 @@ static PyObject *py_lv_obj_set_style_transition(PyObject *self, PyObject *py_arg
     if (PyErr_Occurred()) { PyGILState_Release(gstate); return NULL; }
     
     lvpy_lock();
-    ((void (*)(lv_obj_t *, const lv_style_transition_dsc_t *, lv_style_selector_t))lv_obj_set_style_transition)(obj, value, selector);
+    if (value == NULL) {
+        lv_obj_remove_local_style_prop(obj, LV_STYLE_TRANSITION, selector);
+    } else {
+        ((void (*)(lv_obj_t *, const lv_style_transition_dsc_t *, lv_style_selector_t))lv_obj_set_style_transition)(obj, value, selector);
+    }
     lvpy_unlock();
     
     PyGILState_Release(gstate);
@@ -89147,7 +89151,11 @@ static PyObject *py_lv_style_set_transition_struct_method(PyObject *self, PyObje
     if (PyErr_Occurred()) { PyGILState_Release(gstate); return NULL; }
     
     lvpy_lock();
-    ((void (*)(lv_style_t *, const lv_style_transition_dsc_t *))lv_style_set_transition)(style, value);
+    if (value == NULL) {
+        lv_style_remove_prop(style, LV_STYLE_TRANSITION);
+    } else {
+        ((void (*)(lv_style_t *, const lv_style_transition_dsc_t *))lv_style_set_transition)(style, value);
+    }
     lvpy_unlock();
     
     PyGILState_Release(gstate);

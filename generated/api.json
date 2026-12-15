@@ -1,5 +1,5 @@
 {
-  "api_hash": "cee5b09a7b1604c89b90c59186b902c706be97b12cd274042311952e47eee333",
+  "api_hash": "df1c0f40b981e29a71c0453b98daf7312fb00b24e8f637931e9947b5a5fe79bb",
   "constants": [
     {
       "available_on": [
@@ -140246,7 +140246,8 @@
           "view": {
             "category": "struct_pointer",
             "conversion": "struct_pointer",
-            "python_type": "style_transition_dsc_t"
+            "nullable": true,
+            "python_type": "style_transition_dsc_t | None"
           }
         },
         {
@@ -168025,7 +168026,8 @@
           "view": {
             "category": "struct_pointer",
             "conversion": "struct_pointer",
-            "python_type": "style_transition_dsc_t"
+            "nullable": true,
+            "python_type": "style_transition_dsc_t | None"
           }
         }
       ],

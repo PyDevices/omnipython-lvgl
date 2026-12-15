@@ -17,6 +17,7 @@ from . import runtime
 from .emit_backend import (
     callback_return_conversion_available,
     conversion_available,
+    function_call,
     function_reuse_allowed,
 )
 from .helpers import (
@@ -1480,10 +1481,13 @@ static PyMethodDef py_{func}_def = {{
             result_decl=result_decl,
             lv_call_block=lv_call_block.format(
                 result_decl=result_decl,
-                c_call=c_call.format(
-                    func_ptr=prototype_str,
-                    c_func=func.name,
-                    send_args=", ".join(send_args),
+                c_call=function_call(
+                    func.name,
+                    c_call.format(
+                        func_ptr=prototype_str,
+                        c_func=func.name,
+                        send_args=", ".join(send_args),
+                    ),
                 ),
             ),
             build_return=build_return,
