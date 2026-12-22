@@ -71442,6 +71442,12 @@ static PyObject *py_lv_indev_create(PyObject *self, PyObject *py_args, PyObject 
     
     lv_indev_t * _res;
     lvpy_lock();
+    if (!lv_is_initialized()) {
+        lvpy_unlock();
+        PyErr_SetString(PyExc_RuntimeError, "LVGL is not initialised: call lv.init() first");
+        PyGILState_Release(gstate);
+        return NULL;
+    }
     _res = ((lv_indev_t *(*)(void))lv_indev_create)();
     lvpy_unlock();
     
