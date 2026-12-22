@@ -90,6 +90,47 @@ class LvglInitTests(unittest.TestCase):
         finally:
             lv.deinit()
 
+    def test_indev_create_requires_init_on_first_import(self):
+        result = subprocess.run(
+            [sys.executable, "-c", """
+import unittest
+
+import lvgl as lv
+
+case = unittest.TestCase()
+case.assertFalse(lv.is_initialized())
+with case.assertRaises(RuntimeError) as error:
+    lv.indev_create()
+case.assertEqual(str(error.exception), "LVGL is not initialised: call lv.init() first")
+"""],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_indev_create_after_deinit_and_reinit(self):
+        import lvgl as lv
+
+        lv.init()
+        lv.deinit()
+        self.assertFalse(lv.is_initialized())
+        with self.assertRaises(RuntimeError) as error:
+            lv.indev_create()
+        self.assertEqual(str(error.exception), "LVGL is not initialised: call lv.init() first")
+
+        lv.init()
+        try:
+            indev = lv.indev_create()
+            self.assertIsInstance(indev, lv.indev_t)
+            try:
+                indev.set_type(lv.INDEV_TYPE.POINTER)
+                self.assertEqual(indev.get_type(), lv.INDEV_TYPE.POINTER)
+            finally:
+                indev.delete()
+        finally:
+            lv.deinit()
+
     def test_public_lifecycle_names(self):
         import lvgl as lv
 

@@ -1430,6 +1430,16 @@ def gen_py_func(func, obj_name):
         )
         post_lv_call = "    if (_res) lvpy_release_callback_user_data(_lvpy_release_ud);"
 
+    init_guard = ""
+    if fname == "lv_indev_create":
+        init_guard = """    if (!lv_is_initialized()) {
+        lvpy_unlock();
+        PyErr_SetString(PyExc_RuntimeError, "LVGL is not initialised: call lv.init() first");
+        PyGILState_Release(gstate);
+        return NULL;
+    }
+"""
+
     if allow_threads:
         lv_call_block = """    {result_decl}lvpy_lock();
     Py_BEGIN_ALLOW_THREADS
@@ -1438,7 +1448,7 @@ def gen_py_func(func, obj_name):
     lvpy_unlock();"""
     else:
         lv_call_block = """    {result_decl}lvpy_lock();
-    {c_call}
+{init_guard}    {c_call}
     lvpy_unlock();"""
 
     print(
@@ -1481,6 +1491,7 @@ static PyMethodDef py_{func}_def = {{
             result_decl=result_decl,
             lv_call_block=lv_call_block.format(
                 result_decl=result_decl,
+                init_guard=init_guard,
                 c_call=function_call(
                     func.name,
                     c_call.format(
