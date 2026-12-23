@@ -52,9 +52,7 @@ the pipeline.
 
 The binding does not choose a display, an event loop or a board. For that,
 omnipython's `appdev.lvgl.start()` wires LVGL to a `board_config`: display
-flush, input devices and the event loop. It ships with
-[omnipython](https://github.com/PyDevices/omnipython), because it needs that
-package's `appdev`, `omnipython.events`, `omnipython.keys` and `multimer`, and
-the bindings don't. You
-can also use the bindings with plumbing of your own, as
+flush, input devices and the event loop. It ships in the `appdev` package in
+[OmniPython](https://github.com/PyDevices/omnipython) and uses `inputevents`,
+`keycodes` and `multimer`. You can also set up your own display as
 [the first program](../get-started/first-program.md) does.

@@ -10,8 +10,8 @@ generator output: edit them here, and every build picks up the change.
 `appdev/lvgl.py`, the coordinator that wires LVGL to a PyDevices
 `board_config`, lives in
 [PyDevices/omnipython `lib/`](https://github.com/PyDevices/omnipython/blob/main/lib/appdev/lvgl.py)
-and ships with `omnipython`, beside the `appdev`, `omnipython.events`,
-`omnipython.keys` and `multimer` it needs.
+and ships in the `appdev` package. It uses `inputevents` and `keycodes` from
+`omnipython`, and `multimer` for its timers.
 
 ## How it ships
 
@@ -27,4 +27,5 @@ and ships with `omnipython`, beside the `appdev`, `omnipython.events`,
 mip.install("github:PyDevices/omnipython-lvgl/packages/fs_driver.json")
 ```
 
-`appdev.lvgl` comes with `omip.install("omnipython")`.
+On a board with LVGL firmware, `omip.install("appdev")` installs `appdev.lvgl`
+and its Python dependencies.
