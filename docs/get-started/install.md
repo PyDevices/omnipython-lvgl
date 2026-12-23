@@ -118,5 +118,6 @@ The three builds share one binding, so everything after `import lvgl as lv`
 is the same. What differs is how the screen is driven. On a board, or on a
 desktop with PyDevices, `appdev.lvgl.start()` from
 [omnipython](https://github.com/PyDevices/omnipython) wires LVGL to the display
-and touch for you. Without it, you give LVGL a buffer and a flush callback, as
-[the first program](first-program.md) does.
+and touch for you. On a board with LVGL firmware and a `board_config`, install
+the helper with `omip.install("appdev")`. You can also give LVGL a buffer and a
+flush callback, as [the first program](first-program.md) does.

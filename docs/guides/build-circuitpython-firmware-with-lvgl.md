@@ -105,10 +105,13 @@ All LVGL smoke tests passed.
 
 ## Driving the screen
 
-CircuitPython has no `machine.Timer`, so the application pumps LVGL: `app.run()`
-or your own `asyncio` loop. With [omnipython](https://github.com/PyDevices/omnipython),
-`appdev.lvgl.start()` does the wiring. Put omnipython on the board as source
-(`--no-mpy`), with your `board_config`:
+On CircuitPython, pump LVGL with `app.run()` or your own `asyncio` loop.
+[`appdev.lvgl.start()`](https://github.com/PyDevices/omnipython/blob/main/lib/appdev/lvgl.py)
+wires the display and input. To use source copies in place of frozen or ROMFS
+copies, put the writable install directory ahead of them on `sys.path` before
+installing and importing. At the CircuitPython REPL, run
+`import omip; omip.install("appdev", mpy=False)`. If your board's
+`board_config.py` is missing, add it to the install directory.
 
 ```python
 import lvgl as lv

@@ -96,11 +96,12 @@ omnipython-lvgl commit a firmware was built from.
 
 ## Driving the screen
 
-With [omnipython](https://github.com/PyDevices/omnipython) installed, its
-`appdev.lvgl.start()` drives LVGL from `machine.Timer`. At an interactive prompt,
-create your widgets and drop to the prompt: the timer keeps animations, LVGL
-timers and touch input running while you inspect variables. A standalone script
-calls `app.run()` for an explicit loop.
+With a `board_config`, [`appdev.lvgl.start()`](https://github.com/PyDevices/omnipython/blob/main/lib/appdev/lvgl.py)
+wires the display and input and drives LVGL from `machine.Timer`. If your
+firmware lacks the helper, install it with `omip.install("appdev")`. At an
+interactive prompt, create your widgets and drop to the prompt. The timer
+keeps animations, LVGL timers and touch input running while you inspect
+variables. A standalone script calls `app.run()` for an explicit loop.
 
 ```python
 from appdev import lvgl
