@@ -43,7 +43,7 @@ jobs:
           submodules: true
 
       - name: Build the macOS wheels
-        uses: pypa/cibuildwheel@v4.3.5
+        uses: pypa/cibuildwheel@v4.4.0
 
       - name: Check there is one wheel per CPython and architecture
         run: |
