@@ -16,6 +16,13 @@ on:
           upload would send, but build no other wheels and upload nothing
         default: false
         type: boolean
+      pass-unstarted-macos-tests:
+        description: >-
+          Upload even if a macOS test cell was cancelled before it ran a step
+          (no runner). The macOS build must pass, and a test that ran and
+          failed still stops the upload. Name the cell in the release report
+        default: false
+        type: boolean
 
 # publishing-v5 ceiling: contents:write (release assets), id-token:write
 # (PyPI Trusted Publishing).
@@ -54,6 +61,32 @@ jobs:
     with:
       release-ref: ${{ inputs.release-ref || github.ref }}
 
+  macos-unstarted:
+    # Only with pass-unstarted-macos-tests: succeeds when the macOS build
+    # passed and every macOS test cell that did not pass never ran a step.
+    needs:
+      - macos
+    if: ${{ !cancelled() && inputs.pass-unstarted-macos-tests && needs.macos.result != 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Check the macOS cells that did not pass never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | select(.name | startswith("macos / ")) | [.name, .conclusion, (.steps | length)] | @tsv' > jobs.tsv
+          cat jobs.tsv
+          awk -F'\t' '
+            $1 == "macos / build" { build = $2 }
+            $1 ~ /^macos \/ test/ && $2 != "success" {
+              if ($3 > 0) { print "ran and did not pass: " $1; bad = 1 }
+              else print "passed over, never started: " $1
+            }
+            END { if (build != "success") { print "macos / build: " build; bad = 1 }; exit bad }
+          ' jobs.tsv
+
   attach-sdist:
     # The coordinator attaches the wheels to the GitHub Release; this adds
     # the sdist beside them.
@@ -88,9 +121,10 @@ jobs:
       - publish
       - sdist
       - macos
+      - macos-unstarted
     if: >-
       !cancelled() && needs.sdist.result == 'success'
-      && needs.macos.result == 'success'
+      && (needs.macos.result == 'success' || needs.macos-unstarted.result == 'success')
       && (needs.publish.outputs.pypi-publish == 'true' || inputs.dry-run)
     runs-on: ubuntu-latest
     environment: ${{ !inputs.dry-run && 'pypi' || '' }}
