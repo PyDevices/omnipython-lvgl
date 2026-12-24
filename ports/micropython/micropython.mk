@@ -68,7 +68,11 @@ $(if $(wildcard $(LVMP_C)),,$(error $(LVMP_C) not found. Run $(BINDINGS_DIR)/reg
 
 # -Wno-unused-function here is not enough on ports that append -Werror after py.mk
 # (e.g. webassembly); those ports add -Wno-unused-function after -Werror too.
-CFLAGS_USERMOD += -I$(BINDINGS_DIR) -I$(LVMP_DIR) -Wno-unused-function
+# The root goes in with -iquote, which only "..." includes search: it holds a
+# file named VERSION, and on a case-insensitive filesystem (macOS) a -I of it
+# makes libc++'s <version> include read that file instead of its own header.
+# Every include of the root's files here is quoted.
+CFLAGS_USERMOD += -iquote $(BINDINGS_DIR) -I$(LVMP_DIR) -Wno-unused-function
 SRC_USERMOD_LIB_C += $(SOURCES)
 SRC_USERMOD_C += $(LVMP_C)
 SRC_USERMOD_C += $(LVMP_DIR)/src/lvgl_micropython_build.c
