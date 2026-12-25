@@ -8,6 +8,7 @@ dynamic = ["version"]
 description = "LVGL bindings for CPython (generated); import as lvgl"
 readme = "README.md"
 requires-python = ">=3.11"
+license = { text = "MIT" }
 urls = { Homepage = "https://github.com/PyDevices/omnipython-lvgl", Documentation = "https://github.com/PyDevices/omnipython-lvgl#readme", Issues = "https://github.com/PyDevices/omnipython-lvgl/issues" }
 
 [tool.setuptools.dynamic]
