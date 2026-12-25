@@ -18,9 +18,9 @@ on:
         type: boolean
       pass-unstarted-macos-tests:
         description: >-
-          Upload even if a macOS test cell was cancelled before it ran a step
-          (no runner). The macOS build must pass, and a test that ran and
-          failed still stops the upload. Name the cell in the release report
+          On manual dispatch, continue even if a macOS test cell was cancelled
+          with no runner (releases do this automatically). The macOS build must
+          pass, and a test that ran and failed still stops the upload
         default: false
         type: boolean
 
@@ -62,11 +62,15 @@ jobs:
       release-ref: ${{ inputs.release-ref || github.ref }}
 
   macos-unstarted:
-    # Only with pass-unstarted-macos-tests: succeeds when the macOS build
-    # passed and every macOS test cell that did not pass never ran a step.
+    # Runs on a published release, or on a dispatch with
+    # pass-unstarted-macos-tests: succeeds when the macOS build passed and
+    # every macOS test cell that did not pass never ran a step.
     needs:
       - macos
-    if: ${{ !cancelled() && inputs.pass-unstarted-macos-tests && needs.macos.result != 'success' }}
+    if: >-
+      !cancelled()
+      && (github.event_name == 'release' || inputs.pass-unstarted-macos-tests)
+      && needs.macos.result != 'success'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -82,9 +86,17 @@ jobs:
             $1 == "macos / build" { build = $2 }
             $1 ~ /^macos \/ test/ && $2 != "success" {
               if ($3 > 0) { print "ran and did not pass: " $1; bad = 1 }
-              else print "passed over, never started: " $1
+              else unstarted[++n] = $1
             }
-            END { if (build != "success") { print "macos / build: " build; bad = 1 }; exit bad }
+            END {
+              if (build != "success") { print "macos / build: " build; bad = 1 }
+              if (!bad && n == 0) { print "no unstarted macOS test cells found"; bad = 1 }
+              for (i = 1; i <= n; i++) {
+                if (bad) print "never started: " unstarted[i]
+                else print "::warning::" unstarted[i] " never started (no runner); passed over untested"
+              }
+              exit bad
+            }
           ' jobs.tsv
 
   attach-sdist:
