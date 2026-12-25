@@ -19,8 +19,9 @@ on:
       pass-unstarted-macos-tests:
         description: >-
           On manual dispatch, continue even if a macOS test cell was cancelled
-          with no runner (releases do this automatically). The macOS build must
-          pass, and a test that ran and failed still stops the upload
+          with no runner (pre-releases do this automatically; final releases
+          still require this input). The macOS build must pass, and a test
+          that ran and failed still stops the upload
         default: false
         type: boolean
 
@@ -62,14 +63,19 @@ jobs:
       release-ref: ${{ inputs.release-ref || github.ref }}
 
   macos-unstarted:
-    # Runs on a published release, or on a dispatch with
-    # pass-unstarted-macos-tests: succeeds when the macOS build passed and
-    # every macOS test cell that did not pass never ran a step.
+    # Runs automatically on a pre-release (prerelease flag or .dev/rc tag),
+    # or on a manual dispatch with pass-unstarted-macos-tests (required for
+    # final releases): succeeds when the macOS build passed and every macOS
+    # test cell that did not pass never ran a step.
     needs:
       - macos
     if: >-
       !cancelled()
-      && (github.event_name == 'release' || inputs.pass-unstarted-macos-tests)
+      && (inputs.pass-unstarted-macos-tests
+      || (github.event_name == 'release'
+      && (github.event.release.prerelease
+      || contains(github.event.release.tag_name, '.dev')
+      || contains(github.event.release.tag_name, 'rc'))))
       && needs.macos.result != 'success'
     runs-on: ubuntu-latest
     permissions:
