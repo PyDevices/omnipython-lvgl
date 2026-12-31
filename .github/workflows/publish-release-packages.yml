@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       release-ref:
-        description: Exact vX.Y.Z tag to retry
+        description: Release tag to retry. Select this same tag in Run workflow.
         required: true
         type: string
       dry-run:
@@ -32,9 +32,25 @@ permissions:
   id-token: write
 
 jobs:
+  require-release-tag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Match the dispatch ref to the requested release tag
+        if: github.event_name == 'workflow_dispatch' && !inputs.dry-run
+        env:
+          RELEASE_TAG: ${{ inputs.release-ref }}
+        run: |
+          if [[ -z "$RELEASE_TAG" || "$GITHUB_REF" != "refs/tags/$RELEASE_TAG" ]]; then
+            echo "::error::Select the requested release tag in Run workflow and enter the same tag in the input."
+            exit 1
+          fi
+
   publish:
+    needs: require-release-tag
     if: ${{ !inputs.dry-run }}
-    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v33
+    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v38
     with:
       build-kind: native-and-wasm
       distribution-name: omnipython-lvgl
@@ -47,20 +63,22 @@ jobs:
     secrets: inherit
 
   sdist:
+    needs: require-release-tag
     # The wheels come from the coordinator above; the sdist is built and
     # proven here (build-sdist.yml) and joins them at the upload.
     uses: ./.github/workflows/build-sdist.yml
     with:
-      release-ref: ${{ inputs.release-ref || github.ref }}
+      release-ref: ${{ (inputs.dry-run && inputs.release-ref) || github.ref }}
 
   macos:
+    needs: require-release-tag
     # The coordinator builds the macOS wheels with the rest; this builds them
     # again and installs each into a clean venv on a Mac of its architecture
     # (macos-wheels.yml). The PyPI upload waits on it, and a dry run lists
     # these wheels in dist/.
     uses: ./.github/workflows/macos-wheels.yml
     with:
-      release-ref: ${{ inputs.release-ref || github.ref }}
+      release-ref: ${{ (inputs.dry-run && inputs.release-ref) || github.ref }}
 
   macos-unstarted:
     # Runs automatically on a pre-release (prerelease flag or .dev/rc tag),
@@ -68,9 +86,11 @@ jobs:
     # final releases): succeeds when the macOS build passed and every macOS
     # test cell that did not pass never ran a step.
     needs:
+      - require-release-tag
       - macos
     if: >-
       !cancelled()
+      && needs.require-release-tag.result == 'success'
       && (inputs.pass-unstarted-macos-tests
       || (github.event_name == 'release'
       && (github.event.release.prerelease
@@ -184,7 +204,7 @@ jobs:
       - pypi
     if: >-
       !cancelled() && needs.publish.outputs.pypi-publish == 'true'
-    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v33
+    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v38
     with:
       distribution-name: omnipython-lvgl
       version: ${{ needs.publish.outputs.version }}
