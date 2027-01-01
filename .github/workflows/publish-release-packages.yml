@@ -25,7 +25,7 @@ on:
         default: false
         type: boolean
 
-# publishing-v5 ceiling: contents:write (release assets), id-token:write
+# Release publishing permissions: contents:write (release assets), id-token:write
 # (PyPI Trusted Publishing).
 permissions:
   contents: write
@@ -33,6 +33,7 @@ permissions:
 
 jobs:
   require-release-tag:
+    # Local builds use the dispatch ref and can start before publish validates it.
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}
@@ -48,9 +49,8 @@ jobs:
           fi
 
   publish:
-    needs: require-release-tag
     if: ${{ !inputs.dry-run }}
-    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v38
+    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v42
     with:
       build-kind: native-and-wasm
       distribution-name: omnipython-lvgl
@@ -59,6 +59,7 @@ jobs:
       checkout-submodules: true
       # Every version goes to production PyPI too; the pypi job below uploads.
       pypi-publish: true
+      firmware-canary: true
       release-ref: ${{ inputs.release-ref }}
     secrets: inherit
 
@@ -196,6 +197,23 @@ jobs:
         with:
           skip-existing: true
 
+  verify:
+    permissions:
+      contents: read
+    needs: [publish, pypi, attach-sdist]
+    if: >-
+      !cancelled() && needs.pypi.result == 'success'
+      && !inputs.dry-run
+      && needs.attach-sdist.result == 'success'
+    uses: PyDevices/.github/.github/workflows/reusable-verify-release.yml@publishing-v42
+    with:
+      release-ref: v${{ needs.publish.outputs.version }}
+      distribution-names: omnipython-lvgl
+      import-smoke-command: python -c "import lvgl"
+      expected-assets: |
+        *.whl
+        *.tar.gz
+
   report-pypi:
     # The coordinator's Release Health report went out with pypi "pending";
     # this fills in the outcome on the same row.
@@ -204,7 +222,7 @@ jobs:
       - pypi
     if: >-
       !cancelled() && needs.publish.outputs.pypi-publish == 'true'
-    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v38
+    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v42
     with:
       distribution-name: omnipython-lvgl
       version: ${{ needs.publish.outputs.version }}
