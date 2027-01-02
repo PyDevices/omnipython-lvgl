@@ -50,7 +50,7 @@ jobs:
 
   publish:
     if: ${{ !inputs.dry-run }}
-    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v43
+    uses: PyDevices/.github/.github/workflows/reusable-publish-release-packages.yml@publishing-v44
     with:
       build-kind: native-and-wasm
       distribution-name: omnipython-lvgl
@@ -205,7 +205,7 @@ jobs:
       !cancelled() && needs.pypi.result == 'success'
       && !inputs.dry-run
       && needs.attach-sdist.result == 'success'
-    uses: PyDevices/.github/.github/workflows/reusable-verify-release.yml@publishing-v43
+    uses: PyDevices/.github/.github/workflows/reusable-verify-release.yml@publishing-v44
     with:
       release-ref: v${{ needs.publish.outputs.version }}
       distribution-names: omnipython-lvgl
@@ -222,7 +222,7 @@ jobs:
       - pypi
     if: >-
       !cancelled() && needs.publish.outputs.pypi-publish == 'true'
-    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v43
+    uses: PyDevices/.github/.github/workflows/reusable-report-pypi-result.yml@publishing-v44
     with:
       distribution-name: omnipython-lvgl
       version: ${{ needs.publish.outputs.version }}
